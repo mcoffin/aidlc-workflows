@@ -592,9 +592,14 @@ describe("t298 the journal: absent-or-complete, and collectable", () => {
         `fs.mkdirSync(dir, { recursive: true });\n` +
         `fs.writeFileSync(require("node:path").join(dir, "writer.pid"), String(process.pid) + "\\n");\n` +
         `fs.writeFileSync(require("node:path").join(dir, "marker.txt"), "still staging\\n");\n` +
-        `console.log("READY " + process.pid);\n` +
-        // Sleep long enough for the parent to run its assertions.
-        `const until = Date.now() + 3000;\n` +
+        // READY goes to STDERR: stdout is reserved for `echo $!` (the parent
+        // parses the pid from stdout's last line; a stdout READY raced it and
+        // made Number("READY <pid>") = NaN).
+        `console.error("READY " + process.pid);\n` +
+        // Sleep long enough for the parent to run its assertions (bun cold
+        // start can eat multiple seconds of this window; a short hold raced
+        // the parent's collect and let the LIVE dir be collected).
+        `const until = Date.now() + 10000;\n` +
         `while (Date.now() < until) { fs.existsSync(${JSON.stringify(p)}); }\n`,
     );
     const holderProc = spawnSync("bash", ["-c",
@@ -615,11 +620,11 @@ describe("t298 the journal: absent-or-complete, and collectable", () => {
       expect(collected).not.toContain(txnId);
       expect(existsSync(stampPath)).toBe(true);
     } finally {
-      // Let the holder finish naturally (it self-terminates after ~3s); this
+      // Let the holder finish naturally (it self-terminates after ~10s); this
       // is not a kill, so a genuine "process exits on its own" transition is
       // what the next assertion observes.
       try { spawnSync("bash", ["-c", `wait ${holderPid} 2>/dev/null; true`]); } catch { /* best-effort */ }
-      const deadline2 = Date.now() + 8000;
+      const deadline2 = Date.now() + 15000;
       while (isPidAliveViaKill(holderPid) && Date.now() < deadline2) { /* spin */ }
     }
 

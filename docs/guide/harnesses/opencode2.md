@@ -190,9 +190,10 @@ packages** (not the V1 hooks.json fiction): `dist/plugins/<name>/opencode2/`
 carries an `index.ts` entrypoint (a dependency-free V2 Promise plugin)
 alongside the AIDLC content. Install by copying the directory into
 `.opencode/plugins/<name>/`; its `setup()` runs the idempotent compose hook
-against the project on host startup (copying stages/scopes/agents/knowledge/
-sensors, merging contributions, recompiling the graph — short-circuiting
-when nothing changed, and re-running byte-identically).
+against the project on host startup and AWAITS it (copying stages/scopes/
+agents/knowledge/sensors, merging contributions, recompiling the graph —
+short-circuiting when nothing changed, and re-running byte-identically), so
+no session is dispatched against a partially composed tree.
 
 ```bash
 cp -r dist/plugins/<name>/opencode2/. your-project/.opencode/plugins/aidlc-<name>/

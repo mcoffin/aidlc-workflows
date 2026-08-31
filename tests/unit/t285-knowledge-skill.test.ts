@@ -81,6 +81,7 @@ const SKILL_REL: Record<string, string> = {
   kiro: ".kiro/skills",
   "kiro-ide": ".kiro/skills",
   opencode: ".aidlc/skills",
+  opencode2: ".aidlc/skills",
 };
 
 const HARNESSES = HARNESS_NAMES.map((name) => {

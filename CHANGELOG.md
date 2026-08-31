@@ -1,6 +1,14 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [2.6.126] - 2026-08-31
+
+Fix the generated opencode2 plugin entrypoint so its `setup()` actually composes before the host proceeds. **Upgrade:** re-run `bun scripts/package.ts` (or re-copy `dist/plugins/<name>/opencode2/`) — only the emitted opencode2 plugin `index.ts` changes; no install surface otherwise.
+
+* The emitted `index.ts` `setup()` now AWAITS the compose child process (previously it spawned fire-and-forget, so the host could dispatch a session against a partially composed `.aidlc` tree and the `t188` opencode2 setup test raced the unawaited subprocess).
+* The emitted `index.ts` also fixes the plugin root resolution (a doubled `dirname` resolved one directory above the installed plugin, so the compose hook failed with `Module not found .../hooks/compose.ts` and never composed).
+* `t188`'s opencode2 idempotency check now excludes the per-run `.aidlc-hooks-health` drops record from the byte-identical comparison (the drops file is defined to reflect only the current run — a clean short-circuit run removes it — so it is health telemetry, not composed content).
+
 ## [2.6.125] - 2026-08-31
 
 New **opencode2** harness distribution: AI-DLC rendered natively onto the OpenCode V2 beta (`opencode2` — a separate binary from the stable `opencode` CLI). **Upgrade:** nothing for existing installs — this adds `dist/opencode2/` and `dist/plugins/<name>/opencode2/`; the other distributions change only through shared regenerated core outputs. opencode2 is an ALTERNATIVE install to opencode (the two own `.aidlc/`, `.opencode/`, `opencode.json`, and `AGENTS.md`, so their project installs are never overlaid). Install by copying `dist/opencode2/` into a project, then run `/aidlc --doctor`; the beta is verified against `opencode2 v0.0.0-mcoffin.local-202608292133` and needs bun plus stored auth in the V2 config dir (`~/.config/opencode2`).

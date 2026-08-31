@@ -97,6 +97,7 @@ const HARNESS_DATA: Record<string, string> = {
   kiro: "dist/kiro/.kiro/tools/data/harness.json",
   "kiro-ide": "dist/kiro-ide/.kiro/tools/data/harness.json",
   opencode: "dist/opencode/.aidlc/tools/data/harness.json",
+  opencode2: "dist/opencode2/.aidlc/tools/data/harness.json",
 };
 
 const HARNESSES = readdirSync(join(REPO, "harness"), { withFileTypes: true })

@@ -279,7 +279,9 @@ export function repointHarnessIncludes(projectDir: string, space?: string): stri
   }
 
   if (harness === ".aidlc") {
-    // Three harnesses ship the .aidlc engine dir; every include surface is
+    // The .aidlc-engine harnesses (copilot, opencode V1, opencode2 — an
+    // open set; see tests/harness/harness-matrix.ts) ship the .aidlc engine
+    // dir; every include surface is
     // probed (each rewriter no-ops when its surface carries no method
     // pointer, so the branches compose without a flavor probe).
     // Copilot: the project-root AGENTS.md's @-import lines are the method

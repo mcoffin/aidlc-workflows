@@ -597,7 +597,16 @@ describe("t188 plugin compose — emit + compose the contribution seam", () => {
 
       const before = fileInventory(proj);
       await entry.default.setup({ location: { directory: proj } });
-      const afterFirst = fileInventory(proj);
+      // The hooks-health drops file is a PER-RUN health record, not composed
+      // content: the compose contract states the drops file always reflects
+      // only the current run (a clean short-circuit run REMOVES it). The
+      // first composing run may legitimately record an advisory (e.g. the
+      // stage-table refresh skip for SKILL.md trees without that region), so
+      // exclude the health record from the idempotency comparison below —
+      // the composed tree must be byte-identical; the record need not be.
+      const composed = (files: string[]) =>
+        files.filter((rel) => !rel.includes(".aidlc-hooks-health"));
+      const afterFirst = composed(fileInventory(proj));
       expect(
         afterFirst.filter((file) => !before.includes(file)).length,
         "first setup composed new content",

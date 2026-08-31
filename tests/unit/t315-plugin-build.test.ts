@@ -48,6 +48,7 @@ const EXPECTED_HARNESSES = [
   "kiro",
   "kiro-ide",
   "opencode",
+  "opencode2",
 ];
 const scratch = mkdtempSync(join(tmpdir(), "aidlc-t315-"));
 const copiedTools = join(scratch, "runtime", "tools");

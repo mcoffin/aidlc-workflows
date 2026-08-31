@@ -159,6 +159,12 @@ describe("t240 dist/opencode packaging parity + shell shape", () => {
           OPENCODE_CONFIG_CONTENT: JSON.stringify({
             model: "anthropic/claude-sonnet-4-20250514",
           }),
+          // Hermetic config sandbox: the V1 binary ALSO scans the co-installed
+          // V2 config dir (~/.config/opencode2/opencode.jsonc) and hard-fails
+          // on V2-native `permissions` keys found there. XDG_CONFIG_HOME alone
+          // does not cover that path, so HOME is sandboxed too — the test must
+          // not depend on the invoking user's global config shape.
+          HOME: join(xdg, "home"),
           XDG_CACHE_HOME: join(xdg, "cache"),
           XDG_CONFIG_HOME: join(xdg, "config"),
           XDG_DATA_HOME: join(xdg, "data"),

@@ -3,8 +3,8 @@
 // Projects the harness-neutral core/ tree into dist/opencode2/.aidlc/ and
 // defers every V2-native surface to emit.ts (the .opencode/ shell: subagent
 // .md files with V2 frontmatter, the /aidlc command, the hook-adapter plugin).
-// Verified against the opencode2 beta (commit 4ef848ed48 /
-// v0.0.0-mcoffin.local-202608292133) via the contract spike — see
+// Verified against the opencode2 beta (commit 4ef848ed48, mcoffin local
+// build of 2026-08-29) via the contract spike — see
 // spike-findings.md.
 //
 // opencode2 vs the stable opencode (V1) distribution — alternative installs,

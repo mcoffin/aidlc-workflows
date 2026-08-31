@@ -2482,7 +2482,9 @@ function handleDoctor(projectDir: string, flags: Record<string, string> = {}): v
       });
     }
     if (harness === ".aidlc") {
-      // Three harnesses ship the .aidlc engine dir; the adapter file names the
+      // The .aidlc-engine harnesses (copilot, opencode V1, opencode2 — an
+      // open set; see tests/harness/harness-matrix.ts) ship the .aidlc engine
+      // dir; the adapter file names the
       // flavor. Copilot: a hooks/ shim inside the engine dir (wired by
       // .github/hooks/aidlc.json). opencode (V1): a plugin in the .opencode
       // shell. opencode2: the V2 plugin in .opencode/plugins/ plus the V2
