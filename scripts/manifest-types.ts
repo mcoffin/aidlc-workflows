@@ -160,8 +160,13 @@ export type HarnessManifest = {
   plugin?: {
     /** Host plugin-manifest dir name (for example ".claude-plugin" or ".cursor-plugin"). */
     manifestDir: string;
-    /** Host-specific plugin hook projection shape. */
-    kind: "store" | "kiro" | "kiro-ide" | "cursor";
+    /**
+     * Host-specific plugin hook projection shape. "opencode2" emits a
+     * loadable OpenCode V2 local-plugin package (an index.ts entrypoint
+     * whose setup() runs the idempotent compose hook) instead of the
+     * generic store's host-hooks.json wiring.
+     */
+    kind: "store" | "kiro" | "kiro-ide" | "cursor" | "opencode2";
     /**
      * Additional project-root surfaces emitted outside harnessDir that compose
      * must copy into a disposable plugin-test candidate.

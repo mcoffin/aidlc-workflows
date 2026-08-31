@@ -195,6 +195,26 @@ describe("t188 plugin compose — emit + compose the contribution seam", () => {
           expect(wiring, `${harness.name}: harness dir argument`).toContain(
             `aidlc-plugin-compose.ts ${harness.manifest.harnessDir}`,
           );
+        } else if (harness.name === "opencode2") {
+          // The V2 host-plugin wiring is a loadable local-plugin entrypoint
+          // (index.ts), not a hooks.json the host never reads. Its setup()
+          // spawns the compose hook with the harness seams in the env.
+          expect(wiring, `${harness.name}: V2 Promise plugin default export`).toContain(
+            "export default {",
+          );
+          expect(wiring, `${harness.name}: plugin id`).toContain(`id: "aidlc-plugin-${PLUGIN}"`);
+          expect(wiring, `${harness.name}: compose hook spawn`).toContain(
+            'join(pluginRoot, HOOK)',
+          );
+          expect(wiring, `${harness.name}: harness dir wiring`).toContain(
+            `AIDLC_HARNESS_DIR: HARNESS_LEAF`,
+          );
+          expect(wiring, `${harness.name}: harness name wiring`).toContain(
+            `AIDLC_HARNESS_NAME: HARNESS_NAME`,
+          );
+          expect(wiring, `${harness.name}: no bare npm imports`).not.toMatch(
+            /from "(?!node:)[^"]+"/,
+          );
         } else {
           expect(wiring, `${harness.name}: harness dir wiring`).toContain(
             `AIDLC_HARNESS_DIR=${harness.manifest.harnessDir}`,
@@ -526,6 +546,86 @@ describe("t188 plugin compose — emit + compose the contribution seam", () => {
     expect(body).not.toContain(".aidlc/rules/");
     expect(body).toContain("aidlc/spaces/default/memory/");
   });
+
+  test("OpenCode V2 compose emits plugin agents to the inline roster and the V2-native roster", () => {
+    const pluginOpenCode2 = pluginBuilds.get("opencode2")!;
+    const opencode2Project = composePluginFixture({
+      plugin: PLUGIN,
+      harness: "opencode2",
+      projectDir: mkdtempSync(join(tmp, "opencode2-compose-")),
+      pluginBuilt: pluginOpenCode2,
+    }).projectDir;
+
+    const inline = join(opencode2Project, ".aidlc", "agents", "test-pro-metrics-agent.md");
+    const native = join(opencode2Project, ".opencode", "agents", "test-pro-metrics-agent.md");
+    expect(existsSync(inline)).toBe(true);
+    expect(existsSync(native)).toBe(true);
+    const body = readFileSync(native, "utf-8");
+    expect(body).toMatch(/^mode: subagent$/m);
+    // V2's native Ruleset shape — NOT V1's `permission: task: deny` map.
+    expect(body).toMatch(
+      /^permissions:\n {2}- action: subagent\n {4}resource: "\*"\n {4}effect: deny$/m,
+    );
+    expect(body).not.toMatch(/^permission:/m);
+    // The V2 config decoder routes an agent .md through the LEGACY migration
+    // path when its frontmatter carries any non-V2 key, silently dropping
+    // steps/permissions — the twin must carry V2-native keys ONLY.
+    expect(body).not.toMatch(/^name:/m);
+    expect(body).not.toMatch(/^display_name:/m);
+    expect(body).not.toMatch(/^examples:/m);
+    expect(body).not.toMatch(/^tier:/m);
+    expect(body).not.toMatch(/^disallowedTools:/m);
+    expect(body).not.toMatch(/^model: sonnet$/m);
+    expect(body).not.toContain(".aidlc/rules/");
+    expect(body).toContain("aidlc/spaces/default/memory/");
+  });
+
+  test("the opencode2 plugin package's setup() composes idempotently against a disposable install", async () => {
+    const pluginOpenCode2 = pluginBuilds.get("opencode2")!;
+    const proj = mkdtempSync(join(tmp, "opencode2-setup-"));
+    try {
+      cpSync(join(REPO_ROOT, "dist", "opencode2"), proj, { recursive: true });
+      // The emitted package installed as a V2 local plugin under
+      // .opencode/plugins/ — the surface the host auto-discovers.
+      const installed = join(proj, ".opencode", "plugins", `aidlc-${PLUGIN}`);
+      cpSync(pluginOpenCode2, installed, { recursive: true });
+
+      const entry = (await import(join(installed, "index.ts"))) as {
+        default: { id: string; setup: (ctx: unknown) => Promise<unknown> };
+      };
+      expect(entry.default.id).toBe(`aidlc-plugin-${PLUGIN}`);
+
+      const before = fileInventory(proj);
+      await entry.default.setup({ location: { directory: proj } });
+      const afterFirst = fileInventory(proj);
+      expect(
+        afterFirst.filter((file) => !before.includes(file)).length,
+        "first setup composed new content",
+      ).toBeGreaterThan(0);
+      // The composed plugin stage must actually be present (content, not no-op).
+      expect(
+        existsSync(
+          join(proj, ".aidlc", "aidlc-common", "stages", "construction", "test-pro-integration.md"),
+        ),
+      ).toBe(true);
+
+      // Second setup: byte-identical output after the first successful
+      // composition (the compose hook is idempotent and short-circuits).
+      const snapshot = new Map(
+        afterFirst.map((rel) => [rel, readFileSync(join(proj, rel))]),
+      );
+      await entry.default.setup({ location: { directory: proj } });
+      expect(fileInventory(proj)).toEqual(afterFirst);
+      for (const [rel, bytes] of snapshot) {
+        expect(
+          readFileSync(join(proj, rel)).equals(bytes),
+          `${rel} byte-identical after re-run`,
+        ).toBe(true);
+      }
+    } finally {
+      rmSync(proj, { recursive: true, force: true });
+    }
+  }, TIMEOUT_MS);
 
   test("Copilot compose and selection use .github agent and skill surfaces", () => {
     const pluginCopilot = pluginBuilds.get("copilot")!;

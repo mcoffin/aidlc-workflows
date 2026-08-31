@@ -302,10 +302,13 @@ function transform(
     s = substituteToken(s, harnessDir);
     s = applyRulesRename(s, harnessDir, rulesRename);
     if (harness) s = projectTierFrontmatter(s, srcPath, harness);
-    // Cursor, opencode, and Copilot persona bodies are mutable active-space
-    // pointers. Ship their memory references on the default seed so the first
-    // startup's repointHarnessIncludes(project, "default") is byte-identical;
-    // later space switches still rewrite the same concrete segment in place.
+    // Cursor, opencode (+ opencode2, whose tierFlavor is also "opencode"), and
+    // Copilot persona bodies are mutable active-space pointers. Ship their
+    // memory references on the default seed so the first startup's
+    // repointHarnessIncludes(project, "default") is byte-identical; later space
+    // switches still rewrite the same concrete segment in place. NOTE: this
+    // transform receives the manifest's tierFLAVOR, not the harness name, so
+    // the opencode2 distribution is covered by the "opencode" arm.
     const posixPath = srcPath.split(sep).join("/");
     if (
       (harness === "cursor" || harness === "opencode" || harness === "copilot") &&

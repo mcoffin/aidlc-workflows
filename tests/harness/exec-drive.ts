@@ -10,18 +10,23 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { REPO_ROOT } from "./fixtures.ts";
 
 const CODEX_DIST = join(REPO_ROOT, "dist", "codex");
 const COPILOT_DIST = join(REPO_ROOT, "dist", "copilot");
 const OPENCODE_DIST = join(REPO_ROOT, "dist", "opencode");
+const OPENCODE2_DIST = join(REPO_ROOT, "dist", "opencode2");
 const CURSOR_DIST = join(REPO_ROOT, "dist", "cursor");
 
 const CODEX_BIN = process.env.AIDLC_CODEX_BIN ?? "codex";
 const COPILOT_BIN = process.env.AIDLC_COPILOT_BIN ?? "copilot";
 const OPENCODE_BIN = process.env.AIDLC_OPENCODE_BIN ?? "opencode";
+// NO fallback to the V1 `opencode` binary: opencode2 is a separate beta build
+// with an incompatible plugin/hook surface, and silently driving the wrong
+// binary would pass a live journey against the wrong harness contract.
+const OPENCODE2_BIN = process.env.AIDLC_OPENCODE2_BIN ?? "opencode2";
 const CURSOR_BIN = process.env.AIDLC_CURSOR_BIN ?? "agent";
 
 const AWS_PROFILE = process.env.AIDLC_CODEX_AWS_PROFILE ?? "codex";
@@ -214,12 +219,64 @@ export function runOpencode(proj: string, args: string[]): ExecResult {
   };
 }
 
-export interface CursorProject {
+export interface Opencode2Project {
   proj: string;
   root: string;
 }
 
-// A scratch install: dist/cursor copied verbatim (dotfiles included: the
+// A scratch install for the V2 beta: dist/opencode2 copied verbatim
+// (dotfiles included: the engine at .aidlc/, the native shell at .opencode/,
+// the project opencode.json whose skills array + permission rules the status
+// journey exercises), then git-initialized (opencode2 resolves the project
+// root by walking to the worktree root).
+export function setupOpencode2Project(): Opencode2Project {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "opencode2-run-")));
+  const proj = join(root, "proj");
+  cpSync(OPENCODE2_DIST, proj, { recursive: true });
+  initializeGit(proj);
+  return { proj, root };
+}
+
+// OpenCode V2's `run` has no --command flag on this beta build, so the
+// journey runs an equivalent prompt: the /aidlc invocation text itself. The
+// conductor resolves it like any other entry (the shipped config allows the
+// `aidlc` skills, and the narrow `bun .aidlc/tools/*` shell rule covers the
+// engine's read-only calls, so an unexpected permission ask auto-rejects and
+// fails the asserts — the honest signal, same posture as the V1 driver).
+//
+// PWD must be pinned to the project and the OPENCODE_CONFIG_DIR to the V2
+// config dir (~/.config/opencode2 — NOT the V1 ~/.config/opencode): the beta
+// binary defaults to the shared dir only when the env var is unset, and a
+// test runner's environment may carry the V1 name.
+export function runOpencode2(proj: string, args: string[]): ExecResult {
+  const model =
+    process.env.AIDLC_OPENCODE2_MODEL ?? "anthropic/claude-haiku-4-5";
+  const result = spawnSync(
+    OPENCODE2_BIN,
+    ["run", "--standalone", "-m", model, "--", ...args],
+    {
+      cwd: proj,
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        PWD: proj,
+        OPENCODE_CONFIG_DIR: process.env.OPENCODE_CONFIG_DIR ??
+          join(homedir(), ".config", "opencode2"),
+      },
+      timeout: TEST_TIMEOUT_MS,
+    },
+  );
+  return {
+    rc: result.status ?? -1,
+    out: `${result.stdout ?? ""}\n${result.stderr ?? ""}`,
+  };
+}
+
+export interface CursorProject {
+  proj: string;
+  root: string;
+}// A scratch install: dist/cursor copied verbatim (dotfiles included: the
 // engine + native surfaces at .cursor/, AGENTS.md and the aidlc/ memory tree
 // at the root), then git-initialized (Cursor resolves the workspace root by
 // walking to the repo root).

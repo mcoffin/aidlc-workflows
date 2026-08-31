@@ -177,7 +177,7 @@ continuation cursor for every shipped harness. Cursor identity is the canonical
 project, active space/record path, intent UUID, complete state SHA-256 plus
 presence, and the installed harness name from
 `tools/data/harness.json`. Harness directories alone are not identities: Kiro
-and Kiro IDE share `.kiro`, while Copilot and opencode share `.aidlc`.
+and Kiro IDE share `.kiro`, while Copilot, opencode, and opencode2 share `.aidlc`.
 New marker publications record the harness as `cursor_harness`; existing v2
 markers without that field remain readable for migration.
 
@@ -248,6 +248,7 @@ They therefore retain the same one-winner guarantee before an intent exists.
 | Kiro CLI | Transcript-free Stop/conversation markers remain hook-owned. |
 | Kiro IDE | Modern and legacy IDE event/session differences remain adapter-owned. |
 | opencode | Plugin and session lifecycle evidence remains host-specific and read-only for replay. |
+| opencode2 | Same profile as opencode: the V2 adapter plugin's lifecycle evidence remains host-specific and read-only for replay. |
 
 The cursor guarantees one successful token consumption. It does not guarantee
 exactly-once `run-stage`, `report`, or `park` execution and does not change
@@ -367,7 +368,7 @@ returns bounded fresh-`next` recovery and never replays an old continuation.
   | Evidence | Harnesses | How it answers "zero engine calls since the last human prompt?" |
   |---|---|---|
   | `transcript_path` on the Stop payload | Claude Code, Codex | Parse the turn history and classify each tool call with `isEngineToolCall`. Highest fidelity; preferred wherever delivered. |
-  | Marker mtimes | Kiro IDE, Kiro CLI, opencode | Compare `<record>/.aidlc-human-turn` against `<record>/.aidlc-engine-touch`. A human turn **newer** than the last engine advance is the marker spelling of the same question — but it answers it **more coarsely**; see the coverage gap below. |
+  | Marker mtimes | Kiro IDE, Kiro CLI, opencode, opencode2 | Compare `<record>/.aidlc-human-turn` against `<record>/.aidlc-engine-touch`. A human turn **newer** than the last engine advance is the marker spelling of the same question — but it answers it **more coarsely**; see the coverage gap below. |
 
   These harnesses expose no turn history to a hook at all. opencode's `session.idle` carries no transcript, and the Kiro `Stop` payload carries only `{session_id, hook_event_name, cwd}` — captured live on IDE 1.x: no transcript, no turn id. (The richer `{tool_name, tool_input, tool_response}` shape belongs to the *tool* triggers, not `Stop`. And "v1"/"v2" name the hook **registration schema**, not the payload — see [kiro-ide-hook-payload.md](kiro-ide-hook-payload.md).) So the framework writes the two facts itself on the seams that already exist: the `UserPromptSubmit` mint touches `.aidlc-human-turn` alongside its `HUMAN_TURN` ledger event, and `aidlc-orchestrate` touches `.aidlc-engine-touch` on every advancing `next` / `report` / `park`. Markers were chosen over reading the audit ledger because **`next` is read-only and emits no audit event** - a ledger-only predicate would be blind to a conductor that consulted the engine and then bailed mid-loop, which is the exact failure the forwarding loop exists to catch.
 

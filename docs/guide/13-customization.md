@@ -10,14 +10,16 @@ AI-DLC is designed to adapt to your team's needs. This chapter covers settings o
 > `.kiro/settings/cli.json` + its agent config; Kiro IDE uses agent Markdown
 > `tools:` and `permissions.rules`. Codex uses `.codex/config.toml`
 > + Starlark rules, Cursor in `.cursor/hooks.json` + `.cursor/cli.json`
-> (permissions only), opencode in the project-root `opencode.json`, and Copilot
+> (permissions only), opencode and OpenCode V2 in the project-root
+> `opencode.json` (V2 uses ordered permission rules, last match wins), and Copilot
 > in `.github/hooks/aidlc.json` (hook wiring) + `~/.copilot/config.json`
 > (folder trust) — see
 > [Running on Kiro CLI](harnesses/kiro-cli.md),
 > [Running on Kiro IDE](harnesses/kiro-ide.md),
 > [Running on Codex CLI](harnesses/codex-cli.md),
 > [AI-DLC on Cursor](harnesses/cursor.md),
-> [AI-DLC on opencode](harnesses/opencode.md), and
+> [AI-DLC on opencode](harnesses/opencode.md),
+> [AI-DLC on OpenCode V2](harnesses/opencode2.md), and
 > [AI-DLC on GitHub Copilot](harnesses/copilot.md) for each harness's surfaces.
 
 ---
@@ -140,7 +142,7 @@ You can override depth at any approval gate by requesting a different level.
 
 ## Statusline (Claude Code only)
 
-On **Claude Code**, this implementation displays a statusline in the terminal status bar showing workflow progress. The other harnesses have no statusline — they surface workflow position through `/aidlc --status` (Kiro, Cursor, opencode) and the `update_plan` task-progress item plus `$aidlc --status` (Codex):
+On **Claude Code**, this implementation displays a statusline in the terminal status bar showing workflow progress. The other harnesses have no statusline — they surface workflow position through `/aidlc --status` (Kiro, Cursor, opencode, OpenCode V2) and the `update_plan` task-progress item plus `$aidlc --status` (Codex):
 
 ```
 [AIDLC] IDEATION [▓▓▓▓▓░░░░░] 4/7 > Intent Capture -- Product Agent

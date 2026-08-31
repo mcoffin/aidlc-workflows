@@ -86,6 +86,7 @@ const RUNTIME_DISTRIBUTIONS = [
   "kiro-ide",
   "copilot",
   "opencode",
+  "opencode2",
 ] as const;
 const MIN_CROSS_BYTES = 10 * 1024 * 1024;
 const DEV_SPAWN_MARKER = "/* dev-mode bun spawn */";
@@ -1798,6 +1799,7 @@ function buildTarget(target: TargetConfig): TargetResult {
     result.gates.push(harnessRuntimeGate(actual.artifact, "kiro-ide", ".kiro"));
     result.gates.push(harnessRuntimeGate(actual.artifact, "copilot", ".aidlc"));
     result.gates.push(harnessRuntimeGate(actual.artifact, "opencode", ".aidlc"));
+    result.gates.push(harnessRuntimeGate(actual.artifact, "opencode2", ".aidlc"));
     result.gates.push(harnessProbeGate(
       actual.artifact,
       "kiro",
@@ -1812,6 +1814,11 @@ function buildTarget(target: TargetConfig): TargetResult {
       actual.artifact,
       "opencode",
       "opencode.json or opencode.jsonc present",
+    ));
+    result.gates.push(harnessProbeGate(
+      actual.artifact,
+      "opencode2",
+      "plugins/aidlc-opencode2-adapter.ts present (hook wiring)",
     ));
     result.gates.push(compiledKiroNewWorkRoutingGate(actual.artifact));
     result.gates.push(pluginSelectGate(actual.artifact));

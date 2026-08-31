@@ -36,7 +36,7 @@ import {
 } from "./aidlc-plugin-validate.ts";
 import { runWithOwnerStampedLock } from "./aidlc-lib.ts";
 
-export type PluginTargetKind = "store" | "kiro" | "kiro-ide" | "cursor";
+export type PluginTargetKind = "store" | "kiro" | "kiro-ide" | "cursor" | "opencode2";
 
 export interface PluginTarget {
   harnessName: string;
@@ -158,7 +158,8 @@ export function readPluginTargets(path: string): PluginTargetTable {
       (value.kind !== "store" &&
         value.kind !== "kiro" &&
         value.kind !== "kiro-ide" &&
-        value.kind !== "cursor")
+        value.kind !== "cursor" &&
+        value.kind !== "opencode2")
     ) {
       throw new Error(
         `plugin target table ${path} has an invalid entry for "${harness}"`,
@@ -350,12 +351,89 @@ function composeCommand(target: PluginTarget): string {
   );
 }
 
+// The OpenCode V2 host-plugin entrypoint: a dependency-free Promise plugin
+// whose setup() runs the idempotent compose hook against ctx.location's
+// project directory (the seam the "store" hooks.json wiring could never
+// execute on opencode). Local V2 plugins cannot resolve bare npm imports, so
+// this file carries zero non-node dependencies.
+function writeOpencode2Entrypoint(pluginName: string, outDir: string, target: PluginTarget): void {
+  const content = `// aidlc-${pluginName} — AIDLC plugin entrypoint for OpenCode V2 (GENERATED;
+// edit plugins/${pluginName}/ in the AIDLC framework repo, not this file).
+//
+// OpenCode V2 auto-discovers this local plugin from .opencode/plugins/.
+// setup() runs the plugin's idempotent compose hook (hooks/compose.ts), which
+// copies the plugin's stages/scopes/agents/knowledge/sensors with
+// {{HARNESS_DIR}} substitution, merges contributions, and recompiles the
+// stage graph — short-circuiting when nothing changed. A compose failure is
+// advisory: it is logged (the hook also writes a degraded drop to the
+// hooks-health dir surfaced by /aidlc --doctor) and never crashes the host.
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HOOK = ${JSON.stringify(join("hooks", "compose.ts"))};
+const HARNESS_LEAF = ${JSON.stringify(target.harnessLeaf)};
+const HARNESS_NAME = ${JSON.stringify(target.harnessName)};
+
+function bunBin() {
+  const home = join(homedir(), ".bun", "bin", "bun");
+  if (existsSync(home)) return home;
+  return "bun";
+}
+
+export default {
+  id: ${JSON.stringify(`aidlc-plugin-${pluginName}`)},
+  async setup(ctx) {
+    const projectDir = ctx.location.directory;
+    const pluginRoot = dirname(dirname(fileURLToPath(import.meta.url)));
+    try {
+      const child = spawn(bunBin(), [join(pluginRoot, HOOK)], {
+        cwd: projectDir,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: {
+          ...process.env,
+          AIDLC_PROJECT_DIR: projectDir,
+          CLAUDE_PROJECT_DIR: projectDir,
+          AIDLC_PLUGIN_ROOT: pluginRoot,
+          AIDLC_HARNESS_DIR: HARNESS_LEAF,
+          AIDLC_HARNESS_NAME: HARNESS_NAME,
+        },
+      });
+      let err = "";
+      child.stderr?.on("data", (d) => {
+        err += String(d);
+      });
+      child.on("error", (error) => {
+        console.error("[aidlc-${pluginName}] compose hook could not start:", error);
+      });
+      child.on("close", (code) => {
+        if (code !== 0) {
+          console.error(
+            "[aidlc-${pluginName}] compose hook exited " + code + (err ? ": " + err.trim() : ""),
+          );
+        }
+      });
+    } catch (error) {
+      console.error("[aidlc-${pluginName}] compose hook could not start:", error);
+    }
+  },
+};
+`;
+  writeFileSync(join(outDir, "index.ts"), content);
+}
+
 function writeHookWiring(
   pluginName: string,
   outDir: string,
   target: PluginTarget,
 ): void {
   const command = composeCommand(target);
+  if (target.kind === "opencode2") {
+    writeOpencode2Entrypoint(pluginName, outDir, target);
+    return;
+  }
   if (target.kind === "kiro") return;
   if (target.kind === "kiro-ide") {
     const hooksDir = join(outDir, target.harnessLeaf, "hooks");

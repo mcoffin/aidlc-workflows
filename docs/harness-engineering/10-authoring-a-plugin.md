@@ -277,7 +277,12 @@ projection remains deferred (doc 18 §8 Status).
   as `lead_agent`/`support_agents`. A same-path collision with different content
   is not overwritten; compose records a drop log. OpenCode composition also
   creates the native `.opencode/agents/` subagent twin and denies nested
-  `task` delegation. See
+  `task` delegation; OpenCode V2 (`opencode2`) composition emits the same
+  roster twin with V2-native frontmatter only (joined
+  `model: provider/model#variant`, `steps:`, and the ordered `permissions:`
+  ruleset denying nested `subagent` — any non-V2 frontmatter key would route
+  the `.md` through V2's legacy V1 migration decoder and silently drop
+  `steps`/`permissions`). See
   [Adding an Agent](03-adding-an-agent.md).
 - **Sensors.** Ship the manifest `sensors/aidlc-<id>.md` **and** its script under
   `tools/` (both — a manifest alone is discoverable but its script must live in
@@ -558,7 +563,9 @@ until RFC #722 milestone 2 defines a released runtime-bundle channel.
    `invokeHarness()` only behind the gate returned by `liveGateFor()`. The live
    gates are `AIDLC_CLAUDE_SDK_LIVE`, `AIDLC_KIRO_ACP_LIVE`,
    `AIDLC_CODEX_EXEC_LIVE`, `AIDLC_COPILOT_EXEC_LIVE`,
-   `AIDLC_OPENCODE_RUN_LIVE`, and `AIDLC_CURSOR_RUN_LIVE`. Live runs prove the
+   `AIDLC_OPENCODE_RUN_LIVE`, `AIDLC_OPENCODE2_RUN_LIVE` (the separate
+   OpenCode V2 beta binary — never the V1 `opencode`), and
+   `AIDLC_CURSOR_RUN_LIVE`. Live runs prove the
    host can discover and invoke the composed plugin, but they need installed
    CLIs, credentials, and more time. An unset gate returns a skipped result, so
    a green test run can mean the live check did not run.

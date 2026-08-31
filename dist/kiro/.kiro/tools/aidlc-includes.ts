@@ -279,7 +279,7 @@ export function repointHarnessIncludes(projectDir: string, space?: string): stri
   }
 
   if (harness === ".aidlc") {
-    // Two harnesses ship the .aidlc engine dir; both include surfaces are
+    // Three harnesses ship the .aidlc engine dir; every include surface is
     // probed (each rewriter no-ops when its surface carries no method
     // pointer, so the branches compose without a flavor probe).
     // Copilot: the project-root AGENTS.md's @-import lines are the method
@@ -291,7 +291,11 @@ export function repointHarnessIncludes(projectDir: string, space?: string): stri
         repointFile(agentsMdPath, "AGENTS.md", raw, sp, repointClaudeStub, written);
       }
     }
-    // opencode: the project-root opencode.json/jsonc `instructions` glob.
+    // opencode (V1): the project-root opencode.json/jsonc `instructions`
+    // glob. opencode2 ships NO instructions key (V2 never resolves it into
+    // model context — active memory is the adapter's context hook, which
+    // reads the aidlc/active-space cursor per dispatch), so this rewriter
+    // no-ops there and nothing in the V2 config is ever rewritten.
     const jsonPath = join(projectDir, "opencode.json");
     const jsoncPath = join(projectDir, "opencode.jsonc");
     for (const [configPath, relPath] of [

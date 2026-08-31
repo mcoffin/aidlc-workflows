@@ -3,7 +3,8 @@
 This chapter walks you through installing this implementation, verifying your environment, and preparing for your first workflow.
 
 > **Note**: This chapter's walkthrough shows **Claude Code**. AI-DLC also runs
-> on Kiro CLI, Kiro IDE, Codex CLI, and opencode: the methodology is identical
+> on Kiro CLI, Kiro IDE, Codex CLI, opencode, and OpenCode V2 (`opencode2`,
+> a beta alternative install to opencode — the two never overlay): the methodology is identical
 > on every harness, but prerequisites, configuration, and some surfaces (the
 > welcome banner, the statusline) are not. Step 1 of
 > [Installation](#installation) below has the copy commands for every harness;
@@ -38,8 +39,8 @@ The Claude Code distribution ships configured for **AWS Bedrock**. The shipped `
 
 This rationale is specific to the Claude Code distribution. Provider setup is
 harness-specific: [Codex also defaults to Bedrock](harnesses/codex-cli.md#prerequisites),
-while [opencode takes its session model from global configuration but pins its
-tiered personas to a Bedrock model](harnesses/opencode.md#prerequisites).
+while [opencode](harnesses/opencode.md#prerequisites) and [OpenCode V2](harnesses/opencode2.md#prerequisites) take the session model from global configuration but pin
+tiered personas to a Bedrock model.
 
 The Claude Code distribution needs a predictable runtime baseline across the
 orchestrator and its tier-pinned subagents. Bedrock lets the distribution pin
@@ -188,7 +189,8 @@ instead - [Running on Kiro CLI](harnesses/kiro-cli.md),
 [Running on Kiro IDE](harnesses/kiro-ide.md),
 [Running on Codex CLI](harnesses/codex-cli.md),
 [AI-DLC on Cursor](harnesses/cursor.md),
-[AI-DLC on opencode](harnesses/opencode.md), or
+[AI-DLC on opencode](harnesses/opencode.md),
+[AI-DLC on OpenCode V2](harnesses/opencode2.md), or
 [AI-DLC on GitHub Copilot](harnesses/copilot.md) - each covers the prerequisites
 and post-copy steps that differ.
 
@@ -307,6 +309,21 @@ cp dist/opencode/AGENTS.md     your-project/AGENTS.md      # or merge into yours
 ```
 
 Then continue in [AI-DLC on opencode](harnesses/opencode.md): the split `.aidlc/` + `.opencode/` layout, the load-bearing `opencode.json` blocks to keep when merging, and the `.gitignore` entries.
+
+</details>
+
+<details markdown="1">
+<summary><strong>OpenCode V2 (opencode2, beta)</strong></summary>
+
+```bash
+cp -r dist/opencode2/.aidlc/    your-project/.aidlc/
+cp -r dist/opencode2/.opencode/ your-project/.opencode/
+cp -r dist/opencode2/aidlc/     your-project/aidlc/      # the workspace shell — a sibling of .aidlc/, not inside it
+cp dist/opencode2/opencode.json your-project/opencode.json  # or merge into yours (keep the skills array + ordered permissions; there is deliberately no instructions key)
+cp dist/opencode2/AGENTS.md     your-project/AGENTS.md      # or merge into yours
+```
+
+An **alternative install to opencode** — the two distributions own the same project paths and are never overlaid; the binaries (`opencode` and `opencode2`) coexist. Then continue in [AI-DLC on OpenCode V2](harnesses/opencode2.md): the V2-native shell (the adapter plugin, the context-hook active memory), the headless-run caveats, and the known beta degradations.
 
 </details>
 

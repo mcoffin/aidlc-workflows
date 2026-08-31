@@ -1,0 +1,46 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "skills": [".aidlc/skills"],
+  "permissions": [
+    {
+      "action": "edit",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": ".aidlc/tools/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".aidlc/hooks/**",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "bun .aidlc/tools/*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "bun .aidlc/hooks/*",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "aidlc",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "aidlc-*",
+      "effect": "allow"
+    }
+  ]
+}

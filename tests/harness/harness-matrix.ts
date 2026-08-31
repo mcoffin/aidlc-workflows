@@ -13,6 +13,7 @@ type ReviewerScopeRegistration =
   | "cursor-hooks"
   | "kiro-agent-json"
   | "opencode-plugin"
+  | "opencode2-plugin"
   | "unsupported";
 
 type HarnessCapabilities = {
@@ -25,7 +26,7 @@ type HarnessCapabilities = {
   rootFiles: readonly string[];
   skillsRoot: string;
   plugin: {
-    kind: "store" | "kiro" | "kiro-ide" | "cursor";
+    kind: "store" | "kiro" | "kiro-ide" | "cursor" | "opencode2";
     manifestDir: string;
     wiringFile: string | null;
   };
@@ -36,7 +37,11 @@ type HarnessCapabilities = {
     | "cursor-rule"
     | "kiro-resources"
     | "kiro-steering"
-    | "opencode-instructions";
+    | "opencode-instructions"
+    // OpenCode V2: active memory is the adapter's session `context` hook
+    // (V2 accepts the `instructions` config key but never resolves it into
+    // model context), NOT the V1 `instructions` glob.
+    | "opencode2-context-hook";
   kiroAgentJson: boolean;
   ideAgentTools: boolean;
   reviewerScopeRegistration: ReviewerScopeRegistration;
@@ -179,6 +184,27 @@ const HARNESS_CAPABILITIES = {
     ideAgentTools: false,
     reviewerScopeRegistration: "opencode-plugin",
   },
+  opencode2: {
+    harnessDir: ".aidlc",
+    onboarding: {
+      mode: "manifest",
+      fills: "onboarding.fills.ts",
+      dist: "AGENTS.md",
+    },
+    rootFiles: [".gitignore", "AGENTS.md", "opencode.json"],
+    skillsRoot: ".aidlc/skills",
+    plugin: {
+      kind: "opencode2",
+      manifestDir: ".opencode2-plugin",
+      // The V2 host-plugin wiring is a loadable local-plugin entrypoint
+      // (index.ts), not a hooks.json fiction the host never reads.
+      wiringFile: "index.ts",
+    },
+    memoryInclude: "opencode2-context-hook",
+    kiroAgentJson: false,
+    ideAgentTools: false,
+    reviewerScopeRegistration: "opencode2-plugin",
+  },
 } as const satisfies Record<string, HarnessCapabilities>;
 
 export type ShippedHarnessName = keyof typeof HARNESS_CAPABILITIES;
@@ -274,7 +300,8 @@ function validateManifest(
       manifest.harnessFiles.some((file) => file.dst === "rules/aidlc.md") ||
     (capabilities.memoryInclude === "codex-env") !==
       (capabilities.onboarding.mode === "emit") ||
-    (capabilities.memoryInclude === "opencode-instructions") !==
+    (capabilities.memoryInclude === "opencode-instructions" ||
+      capabilities.memoryInclude === "opencode2-context-hook") !==
       manifest.harnessFiles.some((file) => file.dst === "opencode.json") ||
     (capabilities.memoryInclude === "copilot-agents-md") !==
       (manifest.onboarding?.projectRoot === true &&

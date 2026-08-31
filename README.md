@@ -2,16 +2,16 @@
 
 ## 🚀 **Announcing 2.0 (GA)**
 
-AI-DLC Workflows 2.0 is now **generally available**. The new version makes autonomous software development practical by turning AI agents into verifiable, self-correcting engineering workflows — one harness-neutral core, rendered natively across Claude Code, Kiro IDE, Kiro CLI, Codex CLI, Cursor, opencode, and GitHub Copilot.
+AI-DLC Workflows 2.0 is now **generally available**. The new version makes autonomous software development practical by turning AI agents into verifiable, self-correcting engineering workflows — one harness-neutral core, rendered natively across Claude Code, Kiro IDE, Kiro CLI, Codex CLI, Cursor, opencode, OpenCode V2 (beta), and GitHub Copilot.
 
 > [!NOTE]
 > Interfaces, stage definitions, the agent roster, and the install model are stable, but we will continue to optimize based on feedback; pin a known-good version for anything you depend on, and review all generated output before you act on it. See the [roadmap](https://awslabs.github.io/aidlc-workflows/roadmap.html) for what's shipped, in flight, and planned.
 
-A native implementation of the **AI-DLC methodology** (AI-Driven Development Life Cycle) that runs on **many harnesses from one source of truth** — today Claude Code, Kiro IDE, Kiro CLI, Codex CLI, Cursor, opencode, and GitHub Copilot, and any capable harness you port it to. Run a full software-development lifecycle with a 14-agent roster — 11 domain experts, 2 review-only agents, and the adaptive-workflows composer — working through a 33-stage workflow, with you approving every gate.
+A native implementation of the **AI-DLC methodology** (AI-Driven Development Life Cycle) that runs on **many harnesses from one source of truth** — today Claude Code, Kiro IDE, Kiro CLI, Codex CLI, Cursor, opencode, OpenCode V2 (beta), and GitHub Copilot, and any capable harness you port it to. Run a full software-development lifecycle with a 14-agent roster — 11 domain experts, 2 review-only agents, and the adaptive-workflows composer — working through a 33-stage workflow, with you approving every gate.
 
 The methodology lives once, in a harness-neutral `core/`; each harness adds a thin surface that decides how it shows up on that harness. So you edit the methodology in one place, and every harness distribution is generated from it — no harness gets special treatment. (See [Repository layout](#repository-layout) for how the pieces fit together.)
 
-![version](https://img.shields.io/badge/version-2.6.124-blue)
+![version](https://img.shields.io/badge/version-2.6.125-blue)
 ![license](https://img.shields.io/badge/license-MIT--0-green)
 ![Kiro IDE](https://img.shields.io/badge/harness-Kiro%20IDE-orange)
 ![Kiro CLI](https://img.shields.io/badge/harness-Kiro%20CLI-orange)
@@ -19,6 +19,7 @@ The methodology lives once, in a harness-neutral `core/`; each harness adds a th
 ![Codex CLI](https://img.shields.io/badge/harness-Codex%20CLI-orange)
 ![Cursor](https://img.shields.io/badge/harness-Cursor-orange)
 ![opencode](https://img.shields.io/badge/harness-opencode-orange)
+![OpenCode V2](https://img.shields.io/badge/harness-OpenCode%20V2-orange)
 ![GitHub Copilot](https://img.shields.io/badge/harness-GitHub%20Copilot-orange)
 
 > [!NOTE]
@@ -49,7 +50,7 @@ Ad-hoc AI coding works until the project gets real. Then context drifts between 
 
 ## Methodology and implementation
 
-**AI-DLC is a methodology** — a structured, gated approach to AI-driven software development, defined by AWS (see the [blog post](https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/) and [method paper](https://prod.d13rzhkk8cj2z0.amplifyapp.com/) under [References](#references)). **This repository is its native, multi-harness implementation** — the methodology rendered as skills, agents, hooks, and tools from one harness-neutral `core/`, so it runs natively inside Claude Code, Kiro IDE, Kiro CLI, Codex CLI, Cursor, opencode, GitHub Copilot, or any capable harness you port it to. The methodology is the *what*; each harness distribution is the *how* for one runtime, and every distribution is generated from the same source.
+**AI-DLC is a methodology** — a structured, gated approach to AI-driven software development, defined by AWS (see the [blog post](https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/) and [method paper](https://prod.d13rzhkk8cj2z0.amplifyapp.com/) under [References](#references)). **This repository is its native, multi-harness implementation** — the methodology rendered as skills, agents, hooks, and tools from one harness-neutral `core/`, so it runs natively inside Claude Code, Kiro IDE, Kiro CLI, Codex CLI, Cursor, opencode, OpenCode V2, GitHub Copilot, or any capable harness you port it to. The methodology is the *what*; each harness distribution is the *how* for one runtime, and every distribution is generated from the same source.
 
 ## Pick your harness
 
@@ -61,6 +62,7 @@ Ad-hoc AI coding works until the project gets real. Then context drifts between 
 | **Codex CLI** (≥ 0.145.0) | `dist/codex/` → `<project>/` (`.codex/` + `.agents/` + `aidlc/` + `AGENTS.md`) | `$aidlc` (or `/skills` → aidlc) | [Quick Start](#quick-start) below + [AI-DLC on Codex CLI](docs/guide/harnesses/codex-cli.md). |
 | **Cursor** | `bun dist/cursor/install.ts <project>` | `/aidlc` | [Quick Start](#quick-start) below + [AI-DLC on Cursor](docs/guide/harnesses/cursor.md). |
 | **opencode** (≥ 1.17) | `dist/opencode/` → `<project>/` (`.aidlc/` + `.opencode/` + `aidlc/` + `opencode.json` + `AGENTS.md`) | `/aidlc` | [Quick Start](#quick-start) below + [AI-DLC on opencode](docs/guide/harnesses/opencode.md). |
+| **OpenCode V2** (`opencode2`, beta — alternative install to opencode, never overlaid) | `dist/opencode2/` → `<project>/` (`.aidlc/` + `.opencode/` + `aidlc/` + `opencode.json` + `AGENTS.md`) | `/aidlc` | [Quick Start](#quick-start) below + [AI-DLC on OpenCode V2](docs/guide/harnesses/opencode2.md). |
 | **GitHub Copilot** (CLI ≥ 1.0.74 / VS Code ≥ 1.130) | `dist/copilot/` → `<project>/` (`.aidlc/` + `aidlc/` + `AGENTS.md`; MERGE `.github/`) | `/aidlc` | [Quick Start](#quick-start) below + [AI-DLC on GitHub Copilot](docs/guide/harnesses/copilot.md). |
 
 The deterministic engine — state machine, audit log, and the referee that coordinates parallel agents — is byte-identical across every harness; only the shell differs. Each section in the [Quick Start](#quick-start) installs one harness end to end, and its guide above goes deeper on prerequisites and differences.
@@ -328,6 +330,39 @@ Invoke the orchestrator with `/aidlc` followed by a scope or description. The [o
 </details>
 
 <details>
+<summary><b>OpenCode V2 (opencode2, beta)</b></summary>
+
+**1. Install opencode2** (the OpenCode V2 beta binary — a SEPARATE binary from the stable `opencode` CLI; the two coexist, but their project installs cannot be overlaid):
+
+```bash
+opencode2 --version   # confirm the V2 beta; config dir is ~/.config/opencode2
+```
+
+The shipped project `opencode.json` pins no session model — your global opencode2 configuration supplies it.
+
+**2. Set up your project**
+
+```bash
+cp -r dist/opencode2/.aidlc/    your-project/.aidlc/     # the AIDLC engine (the host never scans it)
+cp -r dist/opencode2/.opencode/ your-project/.opencode/  # native shell: V2 subagents + /aidlc command + adapter plugin
+cp -r dist/opencode2/aidlc/     your-project/aidlc/      # the workspace shell — a sibling of .aidlc/, not inside it
+cp dist/opencode2/opencode.json your-project/opencode.json  # or merge into yours (keep skills array + ordered permissions; there is deliberately no instructions key)
+cp dist/opencode2/AGENTS.md     your-project/AGENTS.md      # or merge into yours
+```
+
+The engine deliberately lives in `.aidlc/`, NOT `.opencode/`. `opencode.json`'s V2-native `skills` array points opencode2 at `.aidlc/skills` for discovery. Active memory rides the adapter plugin's session `context` hook (V2 never resolves the V1 `instructions` glob into model context), so `/aidlc space <name>` takes effect on the next dispatch with no config rewrite.
+
+After copying, apply the `.gitignore` entries from the shipped `AGENTS.md` before your first workflow, then verify:
+
+```bash
+cd your-project && bun .aidlc/tools/aidlc-utility.ts doctor
+```
+
+Invoke the orchestrator with `/aidlc` followed by a scope or description. The [OpenCode V2 guide](docs/guide/harnesses/opencode2.md) covers the split layout, the V2 adapter plugin, active memory, the headless-run caveats, and every known beta degradation in full.
+
+</details>
+
+<details>
 <summary><b>GitHub Copilot</b></summary>
 
 **1. Install GitHub Copilot** (CLI ≥ 1.0.74 and/or VS Code ≥ 1.130):
@@ -389,6 +424,7 @@ aidlc-claude/
 │   ├── codex/                  #   manifest.ts · emit.ts (Codex-only emissions) · orchestrator · hooks adapter
 │   ├── cursor/                 #   manifest.ts · orchestrator · hooks adapter · installer · rules · onboarding fills
 │   ├── opencode/               #   manifest.ts · emit.ts · orchestrator · /aidlc command · adapter plugin
+│   ├── opencode2/              #   manifest.ts · emit.ts · orchestrator · /aidlc command · V2 adapter plugin (OpenCode V2 beta)
 │   └── copilot/                #   manifest.ts · emit.ts · orchestrator skill · hooks adapter
 │
 ├── plugins/                    # optional, owned AIDLC plugins — new stages + the additive contribution seam
@@ -408,8 +444,9 @@ aidlc-claude/
 │   ├── codex/{AGENTS.md, .agents/, .codex/}  # what Codex CLI users copy
 │   ├── cursor/{AGENTS.md, aidlc/, .cursor/}   # what Cursor IDE/CLI users install
 │   ├── opencode/{AGENTS.md, .aidlc/, .opencode/}  # what opencode users copy
+│   ├── opencode2/{AGENTS.md, .aidlc/, .opencode/, opencode.json}  # what OpenCode V2 users copy (beta — alternative install to opencode)
 │   ├── copilot/{AGENTS.md, .aidlc/, .github/}     # what GitHub Copilot users copy
-│   └── plugins/<name>/{claude,codex,copilot,cursor,kiro,kiro-ide,opencode}/  # one real host plugin per harness — install alongside dist/<harness>/
+│   └── plugins/<name>/{claude,codex,copilot,cursor,kiro,kiro-ide,opencode,opencode2}/  # one real host plugin per harness — install alongside dist/<harness>/
 │
 │  ─────────── SUPPORTING ───────────
 ├── tests/                      # all-TypeScript suite (t*.test.ts) — resolves dist via AIDLC_SRC

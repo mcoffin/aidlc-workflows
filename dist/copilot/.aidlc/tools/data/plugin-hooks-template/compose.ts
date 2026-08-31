@@ -67,6 +67,10 @@ const HARNESS_NAME = (() => {
 })();
 const IS_COPILOT = HARNESS_NAME === "copilot";
 const IS_OPENCODE = HARNESS_NAME === "opencode";
+// OpenCode V2: same native-roster seam (project-root .opencode/agents/), but
+// V2-native agent frontmatter (joined model#variant, ordered permissions
+// rules) and no `permission: task: deny` map.
+const IS_OPENCODE2 = HARNESS_NAME === "opencode2";
 const STAGES_DIR = join(HARNESS_DIR, "aidlc-common", "stages");
 const SKILLS_DIR = IS_COPILOT
   ? join(PROJECT_DIR, ".github", "skills")
@@ -135,6 +139,7 @@ function pluginNameFromRoot(): string {
     ".claude-plugin",
     ".codex-plugin",
     ".opencode-plugin",
+    ".opencode2-plugin",
     ".cursor-plugin",
     ".plugin",
     ".kiro-plugin",
@@ -932,6 +937,75 @@ function emitOpencodeNativeAgent({ file, content }: CopyContext): string {
     fm += "\npermission:\n  task: deny";
   }
   fm += "\nmode: subagent";
+  return content.replace(m[0], () => `---\n${fm}\n---\n`);
+}
+
+// OpenCode V2's ConfigAgent.Info keys. The V2 config decoder routes an agent
+// .md through the LEGACY V1 migration path when its frontmatter carries ANY
+// other key, silently dropping V2-native `steps`/`permissions` — so the
+// emitted twin must carry ONLY these (the agent id comes from the file name;
+// core-only keys like name/display_name/examples stay in the .aidlc twins).
+const OPENCODE2_NATIVE_AGENT_KEYS = new Set([
+  "model",
+  "variant",
+  "mode",
+  "steps",
+  "permissions",
+  "description",
+  "request",
+  "system",
+  "hidden",
+  "color",
+  "disabled",
+]);
+
+// OpenCode V2 native twin: drop every non-V2 frontmatter key (whole blocks,
+// indented children included), rename maxTurns -> steps, keep an authored
+// `model:` only when it already names a provider (`contains "/"`), and add
+// `mode: subagent` plus the ordered permissions ruleset denying nested
+// subagent calls (V2's native Ruleset shape — there is no `permission: task:
+// deny` map on V2).
+function emitOpencode2NativeAgent({ file, content }: CopyContext): string {
+  const m = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
+  if (!m) throw new Error(`${file}: plugin agent has no closed frontmatter block`);
+  const out: string[] = [];
+  let skipping: string | null = null;
+  for (const line of m[1].split(/\r?\n/)) {
+    const top = line.match(/^([A-Za-z_][\w-]*):/);
+    if (top) {
+      const key = top[1];
+      if (key === "tier" || key === "effort" || key === "variant" || key === "mode") {
+        skipping = key;
+        continue;
+      }
+      if (/^maxTurns:\s*\d+\s*$/.test(line)) {
+        skipping = null;
+        out.push(`steps: ${line.replace(/^maxTurns:\s*(\d+)\s*$/, "$1")}`);
+        continue;
+      }
+      if (key === "disallowedTools" || !OPENCODE2_NATIVE_AGENT_KEYS.has(key)) {
+        skipping = key;
+        continue;
+      }
+      if (key === "model" && !(line.slice(line.indexOf(":") + 1) || "").includes("/")) {
+        skipping = key;
+        continue;
+      }
+      skipping = null;
+    } else if (skipping !== null && (line.startsWith(" ") || line.startsWith("\t") || line === "")) {
+      continue; // child (or blank line) of a dropped key
+    }
+    out.push(line);
+  }
+  let fm = out.join("\n");
+  if (/^permissions:\s*$/m.test(fm)) {
+    if (!/^ {2}- action: subagent$/m.test(fm)) {
+      fm = fm.replace(/^permissions:\s*$/m, "permissions:\n  - action: subagent\n    resource: \"*\"\n    effect: deny");
+    }
+  } else {
+    fm += "\npermissions:\n  - action: subagent\n    resource: \"*\"\n    effect: deny";
+  }
+  if (!/^mode:/m.test(fm)) fm += "\nmode: subagent";
   return content.replace(m[0], () => `---\n${fm}\n---\n`);
 }
 
@@ -1868,6 +1942,15 @@ try {
         "OpenCode native agents",
         opencodeNativeAgentPrecheck(rosterDir),
         (ctx) => projectOpencodeAgentMemory(emitOpencodeNativeAgent(ctx)),
+      ) || changed;
+    } else if (IS_OPENCODE2) {
+      const rosterDir = nativeAgentsDir();
+      changed = copyTreeNoClobber(
+        join(PLUGIN_ROOT, "agents"),
+        rosterDir,
+        "OpenCode V2 native agents",
+        opencodeNativeAgentPrecheck(rosterDir),
+        (ctx) => projectOpencodeAgentMemory(emitOpencode2NativeAgent(ctx)),
       ) || changed;
     } else if (IS_COPILOT) {
       const rosterDir = nativeAgentsDir();

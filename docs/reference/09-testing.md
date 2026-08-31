@@ -339,8 +339,8 @@ bash tests/run-tests.sh       # POSIX compatibility wrapper
 ```
 
 `--no-llm` (or `AIDLC_NO_LLM=1`) closes the derived Claude gate and forces every
-live-model opt-in to `0`: Claude TUI, Kiro ACP/TUI/IDE, Codex exec, and opencode
-run. Deterministic tests in those tiers still run, including the token-free TUI
+live-model opt-in to `0`: Claude TUI, Kiro ACP/TUI/IDE, Codex exec, opencode run,
+and opencode2 run. Deterministic tests in those tiers still run, including the token-free TUI
 substrate preflight. This gives CI a full-tier deterministic profile without
 live-model cost or flakiness, even when CLIs are installed and live variables
 were inherited as `1`.

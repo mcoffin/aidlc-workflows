@@ -30,6 +30,7 @@ import {
   runCopilot,
   runCursor,
   runOpencode,
+  runOpencode2,
 } from "./exec-drive.ts";
 import { REPO_ROOT } from "./fixtures.ts";
 import {
@@ -329,6 +330,7 @@ export type InvokableHarness =
   | "codex"
   | "copilot"
   | "opencode"
+  | "opencode2"
   | "cursor";
 
 const LIVE_GATES: Record<InvokableHarness, string> = {
@@ -337,6 +339,7 @@ const LIVE_GATES: Record<InvokableHarness, string> = {
   codex: "AIDLC_CODEX_EXEC_LIVE",
   copilot: "AIDLC_COPILOT_EXEC_LIVE",
   opencode: "AIDLC_OPENCODE_RUN_LIVE",
+  opencode2: "AIDLC_OPENCODE2_RUN_LIVE",
   cursor: "AIDLC_CURSOR_RUN_LIVE",
 };
 
@@ -353,6 +356,7 @@ export interface InvokeHarnessOptions {
   claude?: Omit<DriveOptions, "projectDir">;
   kiro?: Omit<AcpDriveOptions, "projectDir" | "prompt">;
   opencodeArgs?: string[];
+  opencode2Args?: string[];
 }
 
 export type HarnessInvocationResult =
@@ -420,6 +424,12 @@ export async function invokeHarness(
       result = runOpencode(
         workingDir,
         options.opencodeArgs ?? [prompt],
+      );
+      break;
+    case "opencode2":
+      result = runOpencode2(
+        workingDir,
+        options.opencode2Args ?? [prompt],
       );
       break;
     case "cursor":

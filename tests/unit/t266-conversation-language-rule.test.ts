@@ -448,6 +448,21 @@ describe("t266 conversation-language rule layer", () => {
           surface = join(harness.distRoot, "opencode.json");
           required = `${MEMORY_DIR}/**/*.md`;
           break;
+        case "opencode2-context-hook": {
+          // V2 never resolves the V1 instructions glob into model context, so
+          // the conductor-facing include is the adapter plugin's session
+          // context hook: it re-reads aidlc/active-space per dispatch and
+          // loads the pointed space's memory tree by constructing
+          // <project>/aidlc/spaces/<space>/memory — the seam pinned here.
+          surface = join(
+            harness.distRoot,
+            ".opencode",
+            "plugins",
+            "aidlc-opencode2-adapter.ts",
+          );
+          required = '"aidlc", "spaces", space, "memory"';
+          break;
+        }
         default:
           throw new Error(
             `${harness.name} declares memoryInclude "${include}" with no assertion here — ` +

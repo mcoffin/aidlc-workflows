@@ -2482,15 +2482,35 @@ function handleDoctor(projectDir: string, flags: Record<string, string> = {}): v
       });
     }
     if (harness === ".aidlc") {
-      // Two harnesses ship the .aidlc engine dir; the adapter file names the
+      // Three harnesses ship the .aidlc engine dir; the adapter file names the
       // flavor. Copilot: a hooks/ shim inside the engine dir (wired by
-      // .github/hooks/aidlc.json). opencode: a plugin in the .opencode shell.
+      // .github/hooks/aidlc.json). opencode (V1): a plugin in the .opencode
+      // shell. opencode2: the V2 plugin in .opencode/plugins/ plus the V2
+      // command and project config.
       const copilotAdapter = join(projectDir, harness, "hooks", "aidlc-copilot-adapter.ts");
       if (isCopilot) {
         results.push({
           pass: existsSync(copilotAdapter),
           label: "hooks/aidlc-copilot-adapter.ts present (hook shim)",
           fix: "copy from `dist/copilot/.aidlc/hooks/aidlc-copilot-adapter.ts`",
+        });
+      } else if (harnessName === "opencode2") {
+        const adapterPath = join(projectDir, ".opencode", "plugins", "aidlc-opencode2-adapter.ts");
+        results.push({
+          pass: existsSync(adapterPath),
+          label: "plugins/aidlc-opencode2-adapter.ts present (hook wiring)",
+          fix: "copy from `dist/opencode2/.opencode/plugins/aidlc-opencode2-adapter.ts`",
+        });
+        results.push({
+          pass: existsSync(join(projectDir, ".opencode", "commands", "aidlc.md")),
+          label: ".opencode/commands/aidlc.md present (the /aidlc command)",
+          fix: "copy from `dist/opencode2/.opencode/commands/aidlc.md`",
+        });
+        results.push({
+          pass: existsSync(join(projectDir, "opencode.json")) ||
+            existsSync(join(projectDir, "opencode.jsonc")),
+          label: "project opencode.json(c) present (skills + permissions config)",
+          fix: "copy from `dist/opencode2/opencode.json`",
         });
       } else {
         const adapterPath = join(projectDir, ".opencode", "plugin", "aidlc-opencode-adapter.ts");

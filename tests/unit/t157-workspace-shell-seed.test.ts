@@ -161,9 +161,10 @@ describe("t157 seeded workspace shell + re-rooted .gitignore (SEED)", () => {
         expect(rule).toContain("alwaysApply: true");
         expect(rule).toContain("aidlc/spaces/default/memory/org.md");
         expect(existsSync(harness.onboardingDist)).toBe(true);
-      } else {
-        // opencode: the instructions glob in the project-root opencode.json is
-        // the native include surface; AGENTS.md is the auto-read rules file.
+      } else if (harness.capabilities.memoryInclude === "opencode-instructions") {
+        // opencode (V1): the instructions glob in the project-root
+        // opencode.json is the native include surface; AGENTS.md is the
+        // auto-read rules file.
         const config = JSON.parse(
           readFileSync(join(harness.distRoot, "opencode.json"), "utf-8"),
         ) as { instructions: string[] };
@@ -171,6 +172,24 @@ describe("t157 seeded workspace shell + re-rooted .gitignore (SEED)", () => {
           "aidlc/spaces/default/memory/**/*.md",
         );
         expect(existsSync(harness.onboardingDist)).toBe(true);
+      } else {
+        // opencode2: V2 never resolves the instructions glob into model
+        // context, so there is NO config include — the native include is the
+        // adapter plugin's session context hook, which re-reads
+        // aidlc/active-space before every dispatch and loads the pointed
+        // space's memory tree. Pin the adapter seam + the AGENTS.md rules
+        // file, and pin that no inert instructions key ships.
+        const adapter = readFileSync(
+          join(harness.distRoot, ".opencode", "plugins", "aidlc-opencode2-adapter.ts"),
+          "utf-8",
+        );
+        expect(adapter, harness.name).toContain('"aidlc", "spaces", space, "memory"');
+        expect(adapter, harness.name).toContain('join("aidlc", "active-space")');
+        expect(existsSync(harness.onboardingDist)).toBe(true);
+        const config = JSON.parse(
+          readFileSync(join(harness.distRoot, "opencode.json"), "utf-8"),
+        ) as { instructions?: unknown };
+        expect(config.instructions, `${harness.name}: no inert instructions key`).toBeUndefined();
       }
     }
   });

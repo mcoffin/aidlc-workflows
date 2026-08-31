@@ -49,7 +49,7 @@ function agentTokens(text: string): string[] {
 }
 
 function documentedDistNames(text: string): string[] {
-  return [...new Set([...text.matchAll(/dist\/([a-z][a-z-]+)\//g)].map((match) => match[1]))]
+  return [...new Set([...text.matchAll(/dist\/([a-z][a-z0-9-]+)\//g)].map((match) => match[1]))]
     .sort();
 }
 
@@ -109,6 +109,7 @@ const harnessLabels: Record<string, string> = {
   kiro: "Kiro CLI",
   "kiro-ide": "Kiro IDE",
   opencode: "opencode",
+  opencode2: "OpenCode V2",
 };
 
 const agentNames = readdirSync(at("core", "agents"))
@@ -210,6 +211,7 @@ describe("documentation parity derives current behavior from authored implementa
       "kiro",
       "kiro-ide",
       "opencode",
+      "opencode2",
     ]);
     expect(Object.keys(harnessLabels).sort()).toEqual(harnessNames);
 

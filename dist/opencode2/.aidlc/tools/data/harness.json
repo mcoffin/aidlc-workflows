@@ -1,0 +1,5 @@
+{
+  "name": "opencode2",
+  "harnessDir": ".aidlc",
+  "rulesSubdir": "rules"
+}
